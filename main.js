@@ -45,3 +45,43 @@ const revealObserver = new IntersectionObserver(entries => {
   });
 }, { threshold: 0.12 });
 document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+// 作品の絞り込み（トップの Works のみ）
+const filterBtns = document.querySelectorAll('.filter-btn');
+const workCards = document.querySelectorAll('.work-card[data-category]');
+const worksCount = document.getElementById('works-count');
+if (worksCount) worksCount.textContent = workCards.length;
+filterBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const filter = btn.dataset.filter;
+    filterBtns.forEach(b => {
+      b.classList.toggle('active', b === btn);
+      b.setAttribute('aria-pressed', b === btn);
+    });
+    workCards.forEach(card => {
+      card.hidden = filter !== 'all' && card.dataset.category !== filter;
+      if (!card.hidden) card.classList.add('visible');
+    });
+  });
+});
+
+// 世界一周チャレンジの貯金バー（data-current / data-target から計算）
+const tripGoal = document.getElementById('tripGoal');
+if (tripGoal) {
+  const current = Number(tripGoal.dataset.current);
+  const target = Number(tripGoal.dataset.target);
+  const percent = Math.min(100, Math.round(current / target * 100));
+  const yen = n => n.toLocaleString('ja-JP');
+  document.getElementById('goalCurrent').textContent = yen(current);
+  document.getElementById('goalTarget').textContent = yen(target);
+  document.getElementById('goalRemain').textContent = yen(Math.max(0, target - current));
+  document.getElementById('goalPercent').textContent = percent + '%';
+  tripGoal.querySelector('.goal-bar').setAttribute('aria-valuenow', percent);
+  // 画面に入ったらバーを伸ばす
+  new IntersectionObserver((entries, obs) => {
+    if (entries[0].isIntersecting) {
+      document.getElementById('goalFill').style.width = percent + '%';
+      obs.disconnect();
+    }
+  }, { threshold: 0.4 }).observe(tripGoal);
+}
